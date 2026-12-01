@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0f0d1a"><link rel="icon" href="icon-192.png"><title>Mega Fire · Admin</title>
+<style>
+:root{--bg:#0f0d1a;--card:#1b1730;--line:#2c2540;--gold:#ffc107;--pur:#7b2cbf;--txt:#fff;--mut:#b4b3c0;--ok:#3ddc84;--bad:#ff6a6a;--blue:#9ec5ff}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.4 system-ui,Roboto,Arial,sans-serif}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+h1{font-size:22px;margin:0;color:var(--gold)}h2{font-size:17px;margin:0 0 10px;color:var(--gold)}
+.wrap{max-width:760px;margin:0 auto;padding:14px}
+.card{background:var(--card);border-radius:14px;padding:14px;margin:0 0 12px}
+input,select,textarea{width:100%;background:#000;color:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit;margin:0 0 10px}
+textarea{min-height:70px}
+label{display:block;font-size:13px;color:var(--mut);margin:0 0 4px}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:11px 14px;background:var(--pur);color:#fff;cursor:pointer}
+button.g{background:var(--gold);color:#1a1208}button.r{background:#b3261e}button.s{background:#2c2540}button.sm{padding:7px 10px;font-size:13px}
+button:disabled{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1 1 auto}.row>input{flex:2 1 140px;margin:0}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:0 0 10px;position:sticky;top:0;background:var(--bg);z-index:5;-webkit-overflow-scrolling:touch}
+.tabs button{flex:0 0 auto;background:var(--card);color:var(--mut);padding:9px 13px}.tabs button.on{background:var(--gold);color:#1a1208}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px 6px;max-width:760px;margin:0 auto}
+.mut{color:var(--mut);font-size:13px}.ok{color:var(--ok)}.bad{color:var(--bad)}.blue{color:var(--blue)}
+.it{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}.it:first-child{border-top:0}
+.it .l{min-width:0;flex:1}.it .l b{display:block;overflow:hidden;text-overflow:ellipsis}
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;background:#2c2540;margin:0 4px 0 0}
+.pill.ok{background:#12351f;color:var(--ok)}.pill.bad{background:#3a1515;color:var(--bad)}.pill.y{background:#3a2e08;color:var(--gold)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:#120f22;border-radius:12px;padding:12px}.stat b{display:block;font-size:26px;color:var(--gold)}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#000;border:1px solid var(--line);padding:11px 16px;border-radius:12px;z-index:99;max-width:90vw;display:none}
+.login{max-width:440px;margin:0 auto;padding:60px 20px}
+.sw{display:flex;align-items:center;gap:10px;margin:0 0 12px}.sw input{width:auto;margin:0;transform:scale(1.4)}
+.warn{background:#3a2e08;color:#ffd75e;border-radius:10px;padding:10px;margin:0 0 12px;font-size:13px}
+code{background:#000;padding:2px 6px;border-radius:6px;word-break:break-all}
+</style></head><body>
+<div id="toast"></div>
+
+<div id="vLogin" class="login">
+ <h1 style="margin-bottom:14px">🔥 Mega Fire · Admin</h1>
+ <div class="card">
+  <input id="lEmail" type="email" placeholder="E-mail" autocomplete="username" autocapitalize="off">
+  <input id="lPass" type="password" placeholder="Senha" autocomplete="current-password">
+  <button class="g" id="lGo" style="width:100%">Entrar</button>
+  <div id="lMsg" class="mut" style="margin-top:10px;min-height:1.3em"></div>
+ </div>
+</div>
+
+<div id="vApp" style="display:none">
+ <div class="top"><h1>🔥 Mega Fire · Admin</h1><button class="s sm" id="bOut">Sair</button></div>
+ <div class="wrap">
+  <div id="permWarn" class="warn" style="display:none"></div>
+  <div class="tabs" id="tabs"></div>
+  <div id="main"></div>
+  <div class="mut" style="text-align:center;margin-top:8px">Seu UID: <code id="uid" style="cursor:pointer"></code></div>
+ </div>
+</div>
+
+<script>
+/* ===== hash igual ao do jogo (códigos de manutenção e de bônus) ===== */
+const EV_IT=120000,EV_SALT='4f0acf3a0897b77373f761467c75667e';
+const SHK=new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+function mfSha(H,W){for(let i=16;i<64;i++){const a=W[i-15],b=W[i-2];W[i]=(W[i-16]+(((a>>>7)|(a<<25))^((a>>>18)|(a<<14))^(a>>>3))+W[i-7]+(((b>>>17)|(b<<15))^((b>>>19)|(b<<13))^(b>>>10)))|0}
+ let a=H[0],b=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+ for(let i=0;i<64;i++){const t1=(h+(((e>>>6)|(e<<26))^((e>>>11)|(e<<21))^((e>>>25)|(e<<7)))+((e&f)^(~e&g))+SHK[i]+W[i])|0,t2=((((a>>>2)|(a<<30))^((a>>>13)|(a<<19))^((a>>>22)|(a<<10)))+((a&b)^(a&c)^(b&c)))|0;h=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0}
+ H[0]=(H[0]+a)|0;H[1]=(H[1]+b)|0;H[2]=(H[2]+c)|0;H[3]=(H[3]+d)|0;H[4]=(H[4]+e)|0;H[5]=(H[5]+f)|0;H[6]=(H[6]+g)|0;H[7]=(H[7]+h)|0}
+function mfPbk(pw,salt,it){const kb=new Uint8Array(64);kb.set(pw);
+ const mk=x=>{const H=new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]),W=new Uint32Array(64);for(let i=0;i<16;i++)W[i]=(((kb[4*i]^x)<<24)|((kb[4*i+1]^x)<<16)|((kb[4*i+2]^x)<<8)|(kb[4*i+3]^x))|0;mfSha(H,W);return H};
+ const I=mk(0x36),O=mk(0x5c),W=new Uint32Array(64),H=new Uint32Array(8),T=new Uint32Array(8),U=new Uint32Array(8);
+ const m=new Uint8Array(salt.length+4);m.set(salt);m[m.length-1]=1;
+ W.fill(0);for(let i=0;i<m.length;i++)W[i>>2]|=m[i]<<(24-8*(i&3));W[m.length>>2]|=0x80<<(24-8*(m.length&3));W[15]=(64+m.length)*8;H.set(I);mfSha(H,W);
+ const hh=H.slice();W.fill(0);for(let i=0;i<8;i++)W[i]=hh[i];W[8]=0x80000000;W[15]=768;H.set(O);mfSha(H,W);
+ U.set(H);T.set(H);
+ for(let n=1;n<it;n++){W.fill(0);for(let i=0;i<8;i++)W[i]=U[i];W[8]=0x80000000;W[15]=768;H.set(I);mfSha(H,W);
+  for(let i=0;i<8;i++)W[i]=H[i];for(let i=8;i<64;i++)W[i]=0;W[8]=0x80000000;W[15]=768;H.set(O);mfSha(H,W);
+  for(let i=0;i<8;i++){U[i]=H[i];T[i]^=H[i]}}
+ const out=new Uint8Array(32);for(let i=0;i<8;i++){out[4*i]=T[i]>>>24;out[4*i+1]=T[i]>>>16;out[4*i+2]=T[i]>>>8;out[4*i+3]=T[i]}return out}
+const mfHex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const mfUnhex=h=>new Uint8Array(h.match(/../g).map(x=>parseInt(x,16)));
+const mfNorm=k=>String(k||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+async function mfDerive(pw,saltHex){const enc=new TextEncoder().encode(pw),salt=mfUnhex(saltHex);
+ try{if(window.crypto&&crypto.subtle){const k=await crypto.subtle.importKey('raw',enc,'PBKDF2',false,['deriveBits']);return mfHex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:salt,iterations:EV_IT},k,256))}}catch(e){}
+ return mfHex(mfPbk(enc,salt,EV_IT))}
+const hMaint=c=>mfDerive(mfNorm(c)+'MAINT',EV_SALT);
+const hBonus=(c,e)=>mfDerive(mfNorm(c)+'BONUS'+String(e),EV_SALT);
+
+const CFG={apiKey:"AIzaSyDLu5_tZYejYchKxe9bILREIG4o2p9e2kY",authDomain:"megafire-50a9d.firebaseapp.com",databaseURL:"https://megafire-50a9d-default-rtdb.firebaseio.com",projectId:"megafire-50a9d",storageBucket:"megafire-50a9d.firebasestorage.app",messagingSenderId:"1088337833937",appId:"1:1088337833937:web:9be55ee0bd8cb25eeb7af0"};
+const ITEMS=[[0,'Palhaço do Caos'],[1,'Skin Vermelha'],[2,'Skin Roxa'],[3,'Skin Azul Neon'],[4,'Skin Amarela'],[98,'Calça do Traje'],[101,'Calça Angelical Azul'],[107,'Calça Angelical Vermelha'],[108,'Calça Angelical Amarela'],[21,'Palhaço Dourado'],[22,'Palhaço Venenoso'],[23,'Palhaço Carniceiro'],[24,'Palhaço do Pesadelo'],[25,'Dino Verde'],[102,'Gola Alta Preta'],[103,'Barbinha'],[104,'Camisa da Argentina'],[106,'Camisa do Brasil'],[109,'Camisa do Mestre'],[105,'Cabelo Branco'],[110,'Veterano Camuflado']];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const R=p=>db.ref('social/'+p);
+const isId=x=>/^[0-9]{6,10}$/.test(String(x));
+function toast(t,ms){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',ms||3200)}
+function when(ms){ms=+ms;if(!ms)return '—';return new Date(ms).toLocaleString('pt-BR')}
+function errTxt(e){const m=(e&&(e.code||e.message))||String(e);return /permission/i.test(m)?'SEM PERMISSÃO (veja o aviso no topo)':m}
+function T(p,ms){return Promise.race([p,new Promise((_,j)=>setTimeout(()=>j(new Error('Tempo esgotado. Verifique a internet.')),ms||15000))])}
+async function run(btn,fn){if(btn)btn.disabled=true;try{await fn()}catch(e){toast('Erro: '+errTxt(e),5000)}finally{if(btn)btn.disabled=false}}
+
+/* ===== Firebase via REST (funciona até abrindo por content://, sem SDK nem IndexedDB) ===== */
+const firebase={database:{ServerValue:{TIMESTAMP:{'.sv':'timestamp'}}}};
+const API=CFG.apiKey,DBU=CFG.databaseURL;
+let TOK=null,RTOK=null,EXP=0,UID=null;
+async function jf(url,opt){const r=await fetch(url,opt);let j=null;try{j=await r.json()}catch(e){}
+  if(!r.ok){const m=(j&&j.error&&(j.error.message||j.error))||('HTTP '+r.status);throw new Error(typeof m==='string'?m:JSON.stringify(m))}return j}
+async function token(){
+  if(!TOK)throw new Error('Permission denied');
+  if(Date.now()>EXP-120000){const j=await jf('https://securetoken.googleapis.com/v1/token?key='+API,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(RTOK)});TOK=j.id_token;RTOK=j.refresh_token;EXP=Date.now()+(+j.expires_in)*1000}
+  return TOK}
+async function rest(path,method,body,q){
+  const t=await token();
+  const r=await fetch(DBU+'/'+path+'.json?auth='+encodeURIComponent(t)+(q?'&'+q:''),{method:method,body:body===undefined?undefined:JSON.stringify(body)});
+  let j=null;try{j=await r.json()}catch(e){}
+  if(!r.ok)throw new Error(String((j&&j.error)||('HTTP '+r.status)));
+  return j}
+function mkSnap(key,val,order){return{key:key,val:()=>val,exists:()=>val!=null,
+  forEach(fn){if(val&&typeof val==='object'){const g=(k)=>order==='$key'||!order?k:(val[k]&&typeof val[k]==='object'?val[k][order]:undefined);
+    const ks=Object.keys(val);if(order)ks.sort((a,b)=>{const x=g(a),y=g(b);return x<y?-1:x>y?1:(a<b?-1:1)});
+    for(const k of ks){if(fn(mkSnap(k,val[k]))===true)break}}}}}
+function pushId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+function mkRef(path,q){
+  const o={path:path,_p:[],
+    once(){return rest(path,'GET',undefined,q&&q.s).then(v=>mkSnap(path.split('/').pop(),v,q&&q.o),e=>{
+      if(q&&/index/i.test(e.message)){return rest(path,'GET').then(v=>{if(v&&typeof v==='object'&&q.n){const ks=Object.keys(v).sort((a,b)=>{const x=q.o==='$key'?a:(v[a]||{})[q.o],y=q.o==='$key'?b:(v[b]||{})[q.o];return x<y?-1:x>y?1:0}).slice(-q.n);const w={};ks.forEach(k=>w[k]=v[k]);v=w}return mkSnap(path.split('/').pop(),v,q.o)})}
+      throw e})},
+    set:v=>rest(path,'PUT',v),
+    update:v=>rest(path,'PATCH',v),
+    remove:()=>rest(path,'DELETE'),
+    push(){const k=pushId(),r=mkRef(path+'/'+k);r.key=k;return r},
+    orderByChild:c=>mkRef(path,{o:c,n:0,s:'orderBy='+encodeURIComponent('"'+c+'"')}),
+    limitToLast:n=>mkRef(path,{o:(q&&q.o)||'$key',n:n,s:((q&&q.s)||'orderBy='+encodeURIComponent('"$key"'))+'&limitToLast='+n}),
+    on(ev,cb,err){let stop=false;const f=()=>{o.once().then(s=>{if(!stop)cb(s)},e=>{if(!stop&&err)err(e)})};f();const iv=setInterval(f,6000);o._p.push({cb:cb,stop:()=>{stop=true;clearInterval(iv)}});return cb},
+    off(ev,cb){o._p.filter(p=>!cb||p.cb===cb).forEach(p=>p.stop());o._p=o._p.filter(p=>cb&&p.cb!==cb)}};
+  return o}
+const db={ref:p=>mkRef(p)};
+
+/* ===== login ===== */
+function LERR(e){const m=String((e&&e.message)||e);
+  if(/INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND|INVALID_CREDENTIAL/i.test(m))return 'E-mail ou senha incorretos.';
+  if(/INVALID_EMAIL/i.test(m))return 'E-mail inválido.';
+  if(/TOO_MANY/i.test(m))return 'Muitas tentativas. Espere um pouco.';
+  if(/USER_DISABLED/i.test(m))return 'Usuário desativado.';
+  if(/Failed to fetch|NetworkError|Load failed/i.test(m))return 'Sem internet (ou bloqueado). Tente de novo.';
+  if(/API_KEY|referer|blocked/i.test(m))return 'Chave bloqueada: '+m;
+  return 'Erro: '+m}
+$('lGo').onclick=async()=>{
+  const m=$('lMsg');m.className='mut';m.textContent='Entrando…';
+  try{
+    const j=await T(jf('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('lEmail').value.trim(),password:$('lPass').value,returnSecureToken:true})}),20000);
+    TOK=j.idToken;RTOK=j.refreshToken;EXP=Date.now()+(+j.expiresIn)*1000;UID=j.localId;
+    $('lPass').value='';showApp(true)
+  }catch(e){m.className='bad';m.textContent=LERR(e)}};
+$('lPass').addEventListener('keydown',e=>{if(e.key==='Enter')$('lGo').click()});
+$('bOut').onclick=()=>{TOK=RTOK=UID=null;offs.forEach(f=>{try{f()}catch(e){}});offs=[];showApp(false)};
+function showApp(on){
+  $('vLogin').style.display=on?'none':'block';$('vApp').style.display=on?'block':'none';
+  if(on){$('uid').textContent=UID;buildTabs();go('home');checkPerm()}else{$('lMsg').textContent=''}}
+async function checkPerm(){
+  const w=$('permWarn');w.style.display='none';
+  try{await T(R('config/maint').once('value'),12000)}
+  catch(e){w.style.display='block';w.innerHTML='Não consegui ler o banco: <b>'+esc(errTxt(e))+'</b>. Se for permissão, as regras do Realtime Database precisam liberar o seu UID (embaixo da tela) para leitura e escrita em <code>social</code>.'}}
+$('uid').onclick=()=>{try{navigator.clipboard.writeText($('uid').textContent);toast('UID copiado')}catch(e){}};
+/* ===== abas ===== */
+const TABS=[['home','Início'],['players','Jogadores'],['bans','Banidos'],['maint','Manutenção'],['bonus','Bônus'],['codes','Códigos'],['ver','Verificados'],['flags','Alertas']];
+let cur='home';
+function buildTabs(){$('tabs').innerHTML=TABS.map(t=>`<button data-t="${t[0]}" class="${t[0]===cur?'on':''}">${t[1]}</button>`).join('');
+  $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)}}
+const V={};let offs=[];
+function go(t){cur=t;buildTabs();offs.forEach(f=>{try{f()}catch(e){}});offs=[];$('main').innerHTML='<div class="mut">Carregando…</div>';
+  Promise.resolve(V[t]()).catch(e=>{$('main').innerHTML='<div class="card bad">Erro: '+esc(errTxt(e))+'</div>'})}
+function live(ref,cb){ref.on('value',cb,e=>toast('Erro: '+errTxt(e)));offs.push(()=>ref.off('value',cb))}
+
+
+/* ===== PATENTE (dar patente a um jogador) ===== */
+const RKN=['BRONZE I','BRONZE II','PRATA I','PRATA II','PRATA III','OURO I','OURO II','OURO III','OURO IV','PLATINA I','PLATINA II','PLATINA III','PLATINA IV','DIAMANTE I','DIAMANTE II','DIAMANTE III','DIAMANTE IV','MESTRE','DESAFIANTE'];
+const RKAT=[0,100,200,300,400,525,650,775,900,1050,1200,1350,1500,1680,1860,2040,2220,2400,5000];
+async function giveRank(id,i){if(!isId(id))throw new Error('ID inválido');i=+i;if(!(i>=0&&i<RKN.length))throw new Error('Patente inválida');
+  await R('gifts/'+id).push().set({a:0,k:'r',rp:RKAT[i],t:firebase.database.ServerValue.TIMESTAMP,f:'ADMIN'});
+  toast('Patente '+RKN[i]+' enviada. O jogo reinicia sozinho no aparelho do jogador.',5000)}
+function rankCard(){
+  $('main').insertAdjacentHTML('beforeend',`<div class="card"><h2>Dar patente</h2><div class="mut" style="margin-bottom:10px">Digite o ID do jogador (para você, o ID que aparece no seu perfil do jogo), escolha a patente e envie. O jogo da pessoa recarrega sozinho e a patente entra na hora (precisa estar com o jogo aberto).</div>
+   <input id="rkId" inputmode="numeric" placeholder="ID do jogador" value="${esc(localStorage.getItem('mfa_myid')||'')}">
+   <select id="rkSel">${RKN.map((n,i)=>`<option value="${i}" ${i===RKN.length-1?'selected':''}>${n} (${RKAT[i]} pts)</option>`).join('')}</select>
+   <button class="g" id="rkGo" style="width:100%">Dar patente</button></div>`);
+  $('rkGo').onclick=e=>run(e.target,async()=>{const id=$('rkId').value.trim();await giveRank(id,$('rkSel').value);try{localStorage.setItem('mfa_myid',id)}catch(x){}})}
+/* ===== INÍCIO ===== */
+V.home=async()=>{
+  $('main').innerHTML=`<div class="card"><h2>Visão geral</h2><div class="stats">
+   <div class="stat"><span class="mut">Online agora</span><b id="hOn">…</b></div>
+   <div class="stat"><span class="mut">Banidos</span><b id="hBan">…</b></div>
+   <div class="stat"><span class="mut">Verificados</span><b id="hVer">…</b></div>
+   <div class="stat"><span class="mut">Manutenção</span><b id="hMt">…</b></div></div></div>
+   <div class="card"><h2>Zerar diamantes de todos</h2><div class="mut" style="margin-bottom:10px">Cada aparelho zera os diamantes uma vez. Conta, nome, itens, ouro e amigos não são tocados. Não dá para desfazer.</div><button class="r" id="hDia">Zerar diamantes de todos</button></div>`;
+  rankCard();
+  live(R('online'),s=>{let n=0;s.forEach(()=>{n++});$('hOn')&&($('hOn').textContent=n)});
+  live(R('config/maint/on'),s=>{$('hMt')&&($('hMt').textContent=+s.val()?'LIGADA':'desligada')});
+  R('banned').once('value').then(s=>{let n=0;s.forEach(()=>{n++});$('hBan')&&($('hBan').textContent=n)}).catch(()=>{$('hBan')&&($('hBan').textContent='?')});
+  R('verified').once('value').then(s=>{let n=0;s.forEach(c=>{if(c.val()===true||c.val()===1)n++});$('hVer')&&($('hVer').textContent=n)}).catch(()=>{$('hVer')&&($('hVer').textContent='?')});
+  $('hDia').onclick=e=>run(e.target,async()=>{
+    if(!confirm('ZERAR os diamantes de TODOS os jogadores?'))return;
+    if(prompt('Para confirmar, digite ZERAR')!=='ZERAR')return toast('Cancelado');
+    await R('config/diaReset/t').set(Date.now());toast('Reset de diamantes enviado')})};
+
+/* ===== JOGADORES ===== */
+V.players=async()=>{
+  $('main').innerHTML=`<div class="card"><h2>Buscar jogador</h2><div class="row"><input id="pId" inputmode="numeric" placeholder="ID do jogador (6 a 10 números)"><button class="g" id="pGo">Buscar</button></div></div>
+   <div id="pOne"></div><div class="card"><h2>Ranking (top 100)</h2><div id="pTop" class="mut">Carregando…</div></div>`;
+  $('pGo').onclick=()=>player($('pId').value.trim());
+  $('pId').addEventListener('keydown',e=>{if(e.key==='Enter')$('pGo').click()});
+  try{const s=await T(R('top').orderByChild('s').limitToLast(100).once('value'));const a=[];
+    s.forEach(c=>{const v=c.val();if(v&&isId(c.key))a.push({id:c.key,n:v.n||'JOGADOR',s:+v.s||0,rk:+v.rk||0})});a.reverse();
+    $('pTop').innerHTML=a.length?a.map((x,i)=>`<div class="it"><div class="l"><b>${i+1}. ${esc(x.n)}</b><span class="mut">ID ${x.id} · ${x.s} pts</span></div><button class="sm s" data-id="${x.id}">Abrir</button></div>`).join(''):'Sem jogadores no ranking.';
+    $('pTop').onclick=e=>{const b=e.target.closest('button[data-id]');if(b){$('pId').value=b.dataset.id;player(b.dataset.id)}}
+  }catch(e){$('pTop').innerHTML='<span class="bad">Erro: '+esc(errTxt(e))+'</span>'}};
+async function player(id){
+  const o=$('pOne');if(!isId(id)){o.innerHTML='<div class="card bad">ID inválido.</div>';return}
+  o.innerHTML='<div class="card mut">Buscando…</div>';
+  try{
+    const g=k=>T(R('users/'+id+'/'+k).once('value')).then(s=>s.val());
+    const [n,lv,rk,rp,xp,gd,ban,vf,onl]=await Promise.all([g('n'),g('lv'),g('rk'),g('rp'),g('xp'),g('g'),T(R('banned/'+id).once('value')).then(s=>s.val()),T(R('verified/'+id).once('value')).then(s=>s.val()),T(R('online/'+id).once('value')).then(s=>s.exists())]);
+    const b=banInfo(ban);
+    o.innerHTML=`<div class="card"><h2>${esc(n||'(sem nome)')} <span class="mut">· ID ${id}</span></h2>
+     <div style="margin-bottom:10px">${onl?'<span class="pill ok">online</span>':'<span class="pill">offline</span>'}${vf===true||vf===1?'<span class="pill y">verificado</span>':''}${b.on?'<span class="pill bad">'+esc(b.txt)+'</span>':''}</div>
+     <div class="mut" style="margin-bottom:12px">Nível ${lv==null?'—':esc(lv)} · XP ${xp==null?'—':esc(xp)} · Patente ${rk==null?'—':esc(rk)} (${rp==null?0:esc(rp)} pts)${gd?' · Guilda '+esc(gd):''}</div>
+     <div class="row">${b.on?'<button class="s" id="aUn">Desbanir</button>':'<button class="r" id="aBan">Banir (permanente)</button><button class="r" id="aSus">Suspender…</button>'}
+     <button class="s" id="aVer">${vf===true||vf===1?'Tirar selo':'Dar selo verificado'}</button><button class="g" id="aDia">Enviar diamantes…</button><button class="g" id="aRk">Dar patente…</button></div>
+     ${!n&&lv==null?'<div class="mut" style="margin-top:10px">Este ID não tem perfil público no servidor (ainda).</div>':''}</div>`;
+    const re=()=>player(id);
+    const hk=(i,fn)=>{const e=$(i);if(e)e.onclick=ev=>run(ev.target,async()=>{await fn();re()})};
+    hk('aBan',async()=>{if(!confirm('Banir o ID '+id+' para sempre?'))throw new Error('Cancelado');await R('banned/'+id).set(1);toast('Banido')});
+    hk('aSus',async()=>{const h=+prompt('Suspender por quantas HORAS?','24');if(!(h>0))throw new Error('Cancelado');await R('banned/'+id).set(-(Date.now()+Math.round(h*3600000)));toast('Suspenso por '+h+'h')});
+    hk('aUn',async()=>{await R('banned/'+id).remove();toast('Desbanido')});
+    hk('aVer',async()=>{if(vf===true||vf===1)await R('verified/'+id).remove();else await R('verified/'+id).set(true);toast('Selo atualizado')});
+    hk('aRk',async()=>{const l=RKN.map((n,i)=>(i+1)+' = '+n).join('\n');const q=Math.floor(+prompt('Qual patente dar?\n'+l,String(RKN.length)));if(!(q>=1&&q<=RKN.length))throw new Error('Cancelado');await giveRank(id,q-1)});
+    hk('aDia',async()=>{const q=Math.floor(+prompt('Quantos diamantes enviar? (1 a 100000)','100'));if(!(q>=1&&q<=100000))throw new Error('Cancelado');
+      await R('gifts/'+id).push().set({a:q,t:firebase.database.ServerValue.TIMESTAMP,k:'d',f:'ADMIN'});toast('Enviado: '+q+' diamantes')});
+  }catch(e){o.innerHTML='<div class="card bad">Erro: '+esc(errTxt(e))+'</div>'}}
+function banInfo(v){
+  if(v==null)return{on:false};
+  if(typeof v==='number'){if(v>0)return{on:true,txt:'banido (permanente)'};const u=-v;return u>Date.now()?{on:true,txt:'suspenso até '+when(u),tmp:1}:{on:false,txt:'suspensão expirada'}}
+  if(typeof v==='object')return{on:true,txt:'banido pelo anti-cheat'+(v.r?' · '+v.r:'')};
+  return{on:true,txt:'banido'}}
+
+/* ===== BANIDOS ===== */
+V.bans=async()=>{
+  $('main').innerHTML=`<div class="card"><h2>Banir por ID</h2><div class="row"><input id="bId" inputmode="numeric" placeholder="ID do jogador"><button class="r" id="bGo">Banir</button><button class="r" id="bSu">Suspender…</button></div></div>
+   <div class="card"><h2>Lista de banidos</h2><div id="bList" class="mut">Carregando…</div></div>`;
+  const add=(susp)=>run(null,async()=>{const id=$('bId').value.trim();if(!isId(id))throw new Error('ID inválido');
+    if(susp){const h=+prompt('Suspender por quantas HORAS?','24');if(!(h>0))return;await R('banned/'+id).set(-(Date.now()+Math.round(h*3600000)))}
+    else{if(!confirm('Banir '+id+' para sempre?'))return;await R('banned/'+id).set(1)}
+    toast('Feito');$('bId').value='';V.bans()});
+  $('bGo').onclick=()=>add(0);$('bSu').onclick=()=>add(1);
+  const s=await T(R('banned').once('value'));const a=[];s.forEach(c=>a.push({id:c.key,v:c.val()}));
+  $('bList').innerHTML=a.length?a.map(x=>{const b=banInfo(x.v);return `<div class="it"><div class="l"><b>ID ${esc(x.id)}</b><span class="${b.on?'bad':'mut'}">${esc(b.txt||'')}</span></div><button class="sm s" data-id="${esc(x.id)}">Desbanir</button></div>`}).join(''):'Ninguém banido.';
+  $('bList').onclick=e=>{const b=e.target.closest('button[data-id]');if(b)run(b,async()=>{await R('banned/'+b.dataset.id).remove();toast('Desbanido');V.bans()})}};
+
+/* ===== MANUTENÇÃO ===== */
+V.maint=async()=>{
+  const v=(await T(R('config/maint').once('value'))).val()||{};
+  let names=[];const nr=v.names;if(Array.isArray(nr))names=nr.map(x=>typeof x==='object'?(x.n||x.name||x.nome||''):x);else if(typeof nr==='string')names=nr.split(/[,;\n]/);else if(nr&&typeof nr==='object')names=Object.keys(nr).map(k=>typeof nr[k]==='string'?nr[k]:k);
+  const nk=v.keys&&typeof v.keys==='object'?Object.keys(v.keys).length:0;
+  $('main').innerHTML=`<div class="card"><h2>Modo manutenção</h2>
+   <div class="sw"><input type="checkbox" id="mOn" ${+v.on?'checked':''}><label for="mOn" style="margin:0;color:#fff;font-size:16px">Manutenção LIGADA (todos veem a tela de aviso)</label></div>
+   <label>Link do jogo novo (aparece no botão)</label><input id="mLink" value="${esc(v.link||'')}" placeholder="https://…">
+   <label>Versão liberada (quem tem esta versão ou mais nova entra)</label><input id="mVer" value="${esc(v.ver||v.minVer||v.version||v.versao||'')}" placeholder="ex.: 1.2.0">
+   <label>Nomes liberados (separados por vírgula)</label><textarea id="mNames">${esc(names.join(', '))}</textarea>
+   <button class="g" id="mSave" style="width:100%">Salvar</button></div>
+   <div class="card"><h2>Códigos de acesso na manutenção</h2><div class="mut" style="margin-bottom:10px">${nk} código(s) ativo(s). Quem digitar um código na tela de manutenção entra mesmo com ela ligada.</div>
+   <div class="row"><input id="mKey" placeholder="Novo código (letras e números)"><button class="g" id="mAdd">Adicionar</button></div>
+   <button class="s sm" id="mClr" style="margin-top:10px">Apagar todos os códigos</button></div>`;
+  $('mSave').onclick=e=>run(e.target,async()=>{
+    const names=$('mNames').value.split(/[,;\n]/).map(x=>x.trim()).filter(Boolean);
+    await R('config/maint').update({on:$('mOn').checked?1:0,link:$('mLink').value.trim(),ver:$('mVer').value.trim(),names:names.length?names:null});toast('Manutenção salva')});
+  $('mAdd').onclick=e=>run(e.target,async()=>{const c=mfNorm($('mKey').value);if(c.length<4)throw new Error('Código muito curto (mín. 4)');
+    toast('Calculando… pode levar alguns segundos',6000);const h=await hMaint(c);await R('config/maint/keys/'+h).set(true);toast('Código adicionado');V.maint()});
+  $('mClr').onclick=e=>run(e.target,async()=>{if(!confirm('Apagar todos os códigos de acesso?'))return;await R('config/maint/keys').remove();toast('Apagados');V.maint()})};
+
+/* ===== BÔNUS ===== */
+V.bonus=async()=>{
+  const v=(await T(R('config/bonus').once('value'))).val()||{};
+  let cnt='—';if(v.e){try{const s=await T(R('bonus/'+v.e).once('value'));let n=0;s.forEach(()=>{n++});cnt=n}catch(e){cnt='?'}}
+  $('main').innerHTML=`<div class="card"><h2>Bônus de chance (Sorte Royale)</h2>
+   <div class="mut" style="margin-bottom:10px">Evento atual: <code>${esc(v.e||'nenhum')}</code> · Resgates: <b>${esc(cnt)}</b> · Estado: <b class="${+v.on?'ok':'bad'}">${+v.on?'LIGADO':'desligado'}</b></div>
+   <label>Multiplicador de chance</label><select id="nM">${[2,3,4].map(x=>`<option value="${x}" ${+v.m===x?'selected':''}>${x}x</option>`).join('')}</select>
+   <label>Duração do bônus (minutos, depois que o jogador ativa)</label><input id="nD" inputmode="numeric" value="${esc(v.d||60)}">
+   <label>Link da ação (o jogador abre e faz algo)</label><input id="nL" value="${esc(v.l||'')}" placeholder="https://…">
+   <label>Código de confirmação (o jogador digita para ativar)</label><input id="nC" placeholder="${v.e?'deixe vazio para manter o código atual':'ex.: FOGO2026'}">
+   <div class="sw"><input type="checkbox" id="nNew" ${v.e?'':'checked'}><label for="nNew" style="margin:0;color:#fff">Criar NOVO evento (todos podem resgatar de novo; exige código)</label></div>
+   <div class="row"><button class="g" id="nOn">Ligar / Salvar</button><button class="r" id="nOff">Desligar</button></div></div>`;
+  $('nOn').onclick=e=>run(e.target,async()=>{
+    const m=+$('nM').value,d=Math.floor(+$('nD').value),l=$('nL').value.trim(),c=mfNorm($('nC').value);let ev=v.e&&!$('nNew').checked?String(v.e):'';
+    if(!(d>=1))throw new Error('Duração inválida');
+    if(!ev){if(c.length<4)throw new Error('Digite um código de confirmação (mín. 4)');ev=String(Date.now())}
+    if(c){toast('Calculando… pode levar alguns segundos',6000);const h=await hBonus(c,ev);await R('bonusk/'+ev).set(h)}
+    else if(!v.e||$('nNew').checked)throw new Error('Falta o código de confirmação');
+    await R('config/bonus').set({on:1,m:m,d:d,l:l,e:ev,t:Date.now()});toast('Bônus ligado');V.bonus()});
+  $('nOff').onclick=e=>run(e.target,async()=>{await R('config/bonus/on').set(0);toast('Bônus desligado');V.bonus()})};
+
+/* ===== CÓDIGOS DE ITEM ===== */
+V.codes=async()=>{
+  $('main').innerHTML=`<div class="card"><h2>Gerar códigos de item</h2>
+   <label>Item que o código entrega</label><select id="cI">${ITEMS.map(x=>`<option value="${x[0]}">${esc(x[1])} (#${x[0]})</option>`).join('')}</select>
+   <label>Quantidade de códigos</label><input id="cQ" inputmode="numeric" value="1">
+   <button class="g" id="cGo" style="width:100%">Gerar</button><div id="cNew" style="margin-top:10px"></div></div>
+   <div class="card"><h2>Códigos existentes</h2><div id="cList" class="mut">Carregando…</div></div>`;
+  const nm=id=>(ITEMS.find(x=>x[0]===+id)||[0,'item #'+id])[1];
+  $('cGo').onclick=e=>run(e.target,async()=>{
+    const q=Math.floor(+$('cQ').value),it=+$('cI').value;if(!(q>=1&&q<=50))throw new Error('Quantidade de 1 a 50');
+    const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',out=[];
+    for(let i=0;i<q;i++){let c='';const r=new Uint32Array(10);crypto.getRandomValues(r);for(let k=0;k<10;k++)c+=A[r[k]%A.length];await R('codes/'+c).set({r:it});out.push(c)}
+    $('cNew').innerHTML='<div class="mut">Gerados (toque para copiar tudo):</div><div class="card" style="background:#000;margin:6px 0 0;cursor:pointer" id="cBox">'+out.map(esc).join('<br>')+'</div>';
+    $('cBox').onclick=()=>{try{navigator.clipboard.writeText(out.join('\n'));toast('Copiado')}catch(e){}};
+    toast(q+' código(s) criado(s)');list()});
+  async function list(){
+    try{const s=await T(R('codes').limitToLast(200).once('value'));const a=[];s.forEach(c=>a.push({k:c.key,v:c.val()||{}}));a.reverse();
+      $('cList').innerHTML=a.length?a.map(x=>`<div class="it"><div class="l"><b>${esc(x.k)}</b><span class="mut">${esc(nm(x.v.r))} · ${x.v.u?'<span class="bad">usado pelo ID '+esc(x.v.u.id)+' em '+when(x.v.u.t)+'</span>':'<span class="ok">livre</span>'}</span></div><button class="sm s" data-k="${esc(x.k)}">Apagar</button></div>`).join(''):'Nenhum código.';
+      $('cList').onclick=e=>{const b=e.target.closest('button[data-k]');if(b)run(b,async()=>{if(!confirm('Apagar o código '+b.dataset.k+'?'))return;await R('codes/'+b.dataset.k).remove();list()})}
+    }catch(e){$('cList').innerHTML='<span class="bad">Erro: '+esc(errTxt(e))+'</span>'}}
+  list()};
+
+/* ===== VERIFICADOS ===== */
+V.ver=async()=>{
+  $('main').innerHTML=`<div class="card"><h2>Dar selo verificado</h2><div class="row"><input id="vId" inputmode="numeric" placeholder="ID do jogador"><button class="g" id="vGo">Verificar</button></div></div>
+   <div class="card"><h2>Verificados</h2><div id="vList" class="mut">Carregando…</div></div>`;
+  $('vGo').onclick=e=>run(e.target,async()=>{const id=$('vId').value.trim();if(!isId(id))throw new Error('ID inválido');await R('verified/'+id).set(true);toast('Verificado');V.ver()});
+  const s=await T(R('verified').once('value'));const a=[];s.forEach(c=>{if(c.val()===true||c.val()===1)a.push(c.key)});
+  const names=await Promise.all(a.map(id=>R('users/'+id+'/n').once('value').then(x=>x.val()).catch(()=>null)));
+  $('vList').innerHTML=a.length?a.map((id,i)=>`<div class="it"><div class="l"><b>${esc(names[i]||'(sem nome)')}</b><span class="mut">ID ${esc(id)}</span></div><button class="sm s" data-id="${esc(id)}">Tirar selo</button></div>`).join(''):'Ninguém verificado.';
+  $('vList').onclick=e=>{const b=e.target.closest('button[data-id]');if(b)run(b,async()=>{await R('verified/'+b.dataset.id).remove();toast('Selo removido');V.ver()})}};
+
+/* ===== ALERTAS ANTI-CHEAT ===== */
+V.flags=async()=>{
+  $('main').innerHTML='<div class="card"><h2>Alertas do anti-cheat</h2><div id="fList" class="mut">Carregando…</div></div>';
+  const s=await T(R('cheatFlags').limitToLast(60).once('value'));const a=[];
+  s.forEach(g=>{const k=g.key;g.forEach(c=>{const v=c.val();if(v&&typeof v==='object')a.push({k:k,id:c.key,t:+v.t||0,r:v.reason||v.r||'?',d:v.evidence||v.d||'',ua:v.ua||''})});
+    if(g.val()&&typeof g.val()==='object'&&(g.val().r||g.val().reason)&&!a.some(x=>x.k===k))a.push({k:k,id:'',t:+g.val().t||0,r:g.val().r||g.val().reason,d:g.val().d||''})});
+  a.sort((x,y)=>y.t-x.t);const L=a.slice(0,80);
+  $('fList').innerHTML=L.length?L.map(x=>`<div class="it" style="align-items:flex-start"><div class="l"><b class="bad">${esc(x.r)}</b><span class="mut">${esc(x.d).slice(0,160)}</span><br><span class="mut">${isId(x.k)?'ID ':'UID '}<code>${esc(x.k)}</code> · ${when(x.t)}</span></div>${isId(x.k)?`<button class="sm r" data-ban="${esc(x.k)}">Banir</button>`:''}</div>`).join(''):'Nenhum alerta.';
+  $('fList').onclick=e=>{const b=e.target.closest('button[data-ban]');if(b)run(b,async()=>{if(!confirm('Banir o ID '+b.dataset.ban+' para sempre?'))return;await R('banned/'+b.dataset.ban).set(1);toast('Banido')})}};
+</script></body></html>
